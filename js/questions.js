@@ -27,7 +27,7 @@ export const Q=[
  {lv:2,c:"Name that scene",t:"movie",q:"Which movie is this scene from?",o:["Steve Jobs", "The Social Network", "Moneyball", "The Wolf of Wall Street"],a:1},
  {lv:2,c:"Name that scene",t:"movie",q:"Which movie is this scene from?",o:["EDtv", "Pleasantville", "The Truman Show", "The Majestic"],a:2},
  {lv:2,c:"Clip challenge",t:"movie",hard:1,clip:"name-that-scene-american-beauty",q:"In his opening narration, how old does Lester say he is?",o:["42", "38", "45", "50"],a:0},
- {lv:3,c:"Clip challenge",t:"movie",hard:1,clip:"name-that-scene-american-beauty",q:"Lester points out that Carolyn's pruning shears match her…",o:["Gardening clogs", "Gloves", "Sun hat", "Watering can"],a:0},
+ {lv:2,c:"Clip challenge",t:"movie",hard:1,clip:"american-beauty-dinner",q:"At dinner, what does Lester throw against the wall?",o:["A plate of asparagus", "A wine glass", "A bowl of salad", "The roast chicken"],a:0},
  {lv:2,c:"Clip challenge",t:"movie",hard:1,clip:"name-that-scene-back-to-the-future",q:"What drink does Marty first ask for at Lou's Café?",o:["A Tab", "A Coke", "A milkshake", "A root beer"],a:0},
  {lv:3,c:"Clip challenge",t:"movie",hard:1,clip:"name-that-scene-back-to-the-future",q:"Which café worker will one day become the town's mayor?",o:["Goldie Wilson", "Lou Caruthers", "Red", "Mr. Strickland"],a:0},
  {lv:3,c:"Clip challenge",t:"movie",hard:1,clip:"name-that-scene-boogie-nights",q:"What is the name of the nightclub where Jack Horner finds Eddie?",o:["Hot Traxx", "Studio 54", "The Starlight", "Disco Inferno"],a:0},
