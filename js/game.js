@@ -258,7 +258,12 @@ const media = (() => {
           if (cur !== c || started) return;
           let st = -1; try { st = yt.getPlayerState() } catch (e) { }
           if (st !== 3) { try { yt.playVideo() } catch (e) { } } // 3 = buffering (often an ad loading); never muted
-          hint.innerHTML = `<b>▶ ${esc(t("Tap the video to start the clip"))}</b><span>${esc(t("YouTube may play an ad first. Tap Skip when it appears."))}</span>`;
+          hint.innerHTML = `<button type="button" class="clipplay">▶ ${esc(t("Play the clip"))}</button><span>${esc(t("YouTube may play an ad first. Tap Skip when it appears."))}</span>`;
+          // A click on our own button counts as the go-ahead browsers need to play with sound.
+          hint.querySelector("button").onclick = () => {
+            try { yt.unMute(); yt.setVolume(100); yt.playVideo() } catch (e) { }
+            hint.innerHTML = `<span>${esc(t("Starting… If nothing happens, click the video itself."))}</span>`;
+          };
           hint.classList.remove("hide");
           wd = setTimeout(() => { if (cur === c && !started) m.onError("timeout") }, 75000);
         }, 4000);
