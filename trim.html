@@ -24,18 +24,28 @@
  #list li:hover,#list li.on{background:rgba(245,192,74,.18)} #list .k{flex:1;overflow-wrap:anywhere} #list .st{font-size:13px;opacity:.85;white-space:nowrap}
  .done{color:#7be38b} .todo{color:#ffd77a}
  textarea{width:100%;min-height:120px;background:#000;color:#fff;border-radius:10px;border:1px solid #444;font:13px/1.4 ui-monospace,monospace;padding:8px;box-sizing:border-box}
+ .times{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0}
+ .times input{width:4.5em;font:700 17px system-ui,sans-serif;padding:.35em .5em;border-radius:8px;border:1px solid #666;background:#000;color:#fff;margin-left:4px}
+ .times a{font-weight:700} .tip{font-size:14px;opacity:.85}
  .warn{color:#ff9b9b;font-weight:700} .warn.ok{color:#7be38b}
 </style>
 </head>
 <body>
 <div class="wrap">
  <h1>Trim clips</h1>
- <p>Each question has its own trim, so a clip with two questions is listed twice. Clips play for at most 60 seconds. Pick a question, play the clip, and tap <b>Start here</b> just before the moment that question asks about. The clip then plays from there for up to 60 seconds; tap <b>End here</b> to stop it sooner. Trims work straight away in games on this device. When you're done, tap <b>Send my trims</b> so they can be saved for everyone. <a href="./">Back to the game</a></p>
+ <p>Each question has its own trim, so a clip with two questions is listed twice. Clips play for at most 60 seconds. Pick a question, play the clip, and tap <b>Start here</b> just before the moment that question asks about (or type the times). The clip then plays from there for up to 60 seconds; tap <b>End here</b> to stop it sooner. Trims work straight away in games on this device. When you're done, tap <b>Send my trims</b> so they can be saved for everyone. <a href="./">Back to the game</a></p>
  <div class="grid">
   <div class="card">
-   <div id="pl"><div id="yt"></div></div>
+   <div id="pl"></div>
    <div class="now" id="now">Pick a question from the list.</div>
    <div class="win" id="win"></div>
+   <div class="times">
+    <label>Start <input id="inS" inputmode="numeric" placeholder="0:00"></label>
+    <label>End <input id="inE" inputmode="numeric" placeholder="1:00"></label>
+    <button id="useT" class="alt" disabled>Use these times</button>
+    <a id="ytLink" href="#" target="_blank" rel="noopener" hidden>Open on YouTube ↗</a>
+   </div>
+   <p class="tip" id="tip" hidden>If the video won't play here, tap <b>Open on YouTube</b>, find the moment there, then type the start and end times above.</p>
    <div id="qs"></div>
    <div>
     <button id="back5" class="alt" disabled>−5 s</button><button id="fwd5" class="alt" disabled>+5 s</button>
@@ -86,8 +96,21 @@ function renderList() {
   }
 }
 const api = () => new Promise(ok => { if (window.YT && YT.Player) return ok(); window.onYouTubeIframeAPIReady = ok; const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s) });
-const mk = () => ready || (ready = api().then(() => new Promise(ok => { player = new YT.Player("yt", { width: "100%", height: "100%", playerVars: { playsinline: 1, rel: 0 }, events: { onReady: () => ok() } }) })));
-function showWin() { $("win").textContent = `Plays ${fmt(sel.s)} to ${fmt(sel.e)} (${Math.round(sel.e - sel.s)} s)` }
+// A fresh player for each question: switching videos inside one player often gets stuck on phones.
+function mk(id, start) {
+  return api().then(() => new Promise(ok => {
+    try { if (player) player.destroy() } catch (e) { }
+    $("pl").innerHTML = '<div id="yt"></div>';
+    player = new YT.Player("yt", { width: "100%", height: "100%", videoId: id, playerVars: { playsinline: 1, rel: 0, start: Math.floor(start) || 0 }, events: { onReady: () => ok(), onStateChange: () => { }, onError: e => { $("msg").className = "warn"; $("msg").textContent = `YouTube won't play this video here (error ${e.data}). Use Open on YouTube and type the times.` } } });
+    setTimeout(ok, 8000);
+  }));
+}
+function showWin() {
+  $("win").textContent = `Plays ${fmt(sel.s)} to ${fmt(sel.e)} (${Math.round(sel.e - sel.s)} s)`;
+  $("inS").value = fmt(sel.s); $("inE").value = fmt(sel.e);
+  if (cur) { const id = clips[item(cur).key].yt; $("ytLink").href = `https://www.youtube.com/watch?v=${id}&t=${Math.floor(sel.s)}s` }
+}
+const secs = v => { v = String(v).trim(); if (!v) return NaN; const p = v.split(":").map(Number); return p.some(isNaN) ? NaN : p.reduce((t, x) => t * 60 + x, 0) };
 async function pick(id) {
   const it = item(id); cur = id; const c = clips[it.key], t = mine(it);
   sel = t ? { s: t.s, e: t.e } : { s: c.s || 0, e: c.e && c.e > (c.s || 0) && c.e - (c.s || 0) <= MAX ? c.e : (c.s || 0) + MAX };
@@ -95,15 +118,23 @@ async function pick(id) {
   $("qs").innerHTML = ""; const qd = document.createElement("p"); qd.className = "q"; qd.textContent = it.q; $("qs").appendChild(qd);
   const ol = document.createElement("ol"); ol.type = "A";
   (it.o || []).forEach((o, i) => { const li = document.createElement("li"); li.textContent = o; if (i === it.a) li.className = "right"; ol.appendChild(li) }); $("qs").appendChild(ol);
-  ["back5", "fwd5", "setS", "setE", "prev", "save", "reset"].forEach(x => $(x).disabled = false);
-  renderList(); await mk(); clearInterval(watch); player.cueVideoById({ videoId: c.yt, startSeconds: sel.s });
+  ["back5", "fwd5", "setS", "setE", "prev", "save", "reset", "useT"].forEach(x => $(x).disabled = false);
+  $("ytLink").hidden = false; $("tip").hidden = false; showWin();
+  renderList(); clearInterval(watch); await mk(c.yt, sel.s);
 }
 const now = () => { try { return player.getCurrentTime() } catch (e) { return 0 } };
-$("back5").onclick = () => player.seekTo(Math.max(0, now() - 5), true);
-$("fwd5").onclick = () => player.seekTo(now() + 5, true);
+$("back5").onclick = () => { try { player.seekTo(Math.max(0, now() - 5), true) } catch (e) { } };
+$("fwd5").onclick = () => { try { player.seekTo(now() + 5, true) } catch (e) { } };
 $("setS").onclick = () => { const s = Math.floor(now()); sel.s = s; if (sel.e <= s || sel.e - s > MAX) sel.e = s + MAX; showWin(); $("msg").textContent = "" };
 $("setE").onclick = () => { const e = Math.ceil(now()); if (e <= sel.s) { $("msg").textContent = "The end has to be after the start." ; return } sel.e = Math.min(e, sel.s + MAX); showWin(); $("msg").textContent = e > sel.s + MAX ? "Clips can be at most 60 seconds, so the end was moved to 60 s after the start." : "" };
-$("prev").onclick = () => { clearInterval(watch); player.loadVideoById({ videoId: clips[item(cur).key].yt, startSeconds: sel.s, endSeconds: sel.e }) };
+$("prev").onclick = () => { clearInterval(watch); try { player.loadVideoById({ videoId: clips[item(cur).key].yt, startSeconds: sel.s, endSeconds: sel.e }) } catch (e) { } };
+$("useT").onclick = () => {
+  const s = secs($("inS").value), e = secs($("inE").value);
+  if (isNaN(s)) { $("msg").className = "warn"; $("msg").textContent = "Type the start like 1:05 (minutes:seconds)."; return }
+  sel.s = s; sel.e = !isNaN(e) && e > s ? Math.min(e, s + MAX) : s + MAX;
+  $("msg").className = "warn"; $("msg").textContent = !isNaN(e) && e > s + MAX ? "Clips can be at most 60 seconds, so the end was moved to 60 s after the start." : "Times set. Tap Save trim to keep them.";
+  showWin();
+};
 $("save").onclick = () => { trims[cur] = { yt: clips[item(cur).key].yt, s: sel.s, e: sel.e }; saveAll(); $("msg").textContent = "Saved. Games on this device now use this trim."; $("msg").className = "warn ok" };
 $("reset").onclick = () => { delete trims[cur]; saveAll(); pick(cur) };
 $("send").onclick = async () => {
